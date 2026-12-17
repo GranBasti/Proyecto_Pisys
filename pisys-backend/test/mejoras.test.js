@@ -222,3 +222,24 @@ describe('carpeta del postulante', () => {
     assert.equal(carpeta.postulaciones.length, 0);
   });
 });
+
+describe('detalle de postulación: informes de IA con su contenido', () => {
+  it('incluye contenido, proveedor y advertencia para poder mostrar el informe', async () => {
+    const c = await levantar();
+    const t = await c.tokens();
+    const p = (await c.api('GET', '/api/postulaciones', { token: t.analista })).body.datos[0];
+    const gen = await c.api('POST', '/api/ia/informes', { token: t.analista, json: { idPostulacion: p.id, tipo: 'preguntas' } });
+    assert.equal(gen.status, 201);
+    const detalle = (await c.api('GET', `/api/postulaciones/${p.id}`, { token: t.analista })).body;
+    const inf = detalle.informesIA[0];
+    assert.equal(inf.tipo, 'preguntas');
+    assert.ok(inf.proveedor);
+    assert.ok(Array.isArray(inf.contenido.preguntas) && inf.contenido.preguntas.length >= 3);
+    assert.match(inf.advertencia, /Pendiente de revisión humana/);
+    await c.api('POST', `/api/ia/informes/${inf.id}/revisar`, { token: t.analista, json: { decision: 'aceptado', comentario: 'Revisado por el analista.' } });
+    const tras = (await c.api('GET', `/api/postulaciones/${p.id}`, { token: t.analista })).body.informesIA[0];
+    assert.equal(tras.advertencia, null);
+    assert.equal(tras.revision.estado, 'aceptado');
+    await c.cerrar();
+  });
+});

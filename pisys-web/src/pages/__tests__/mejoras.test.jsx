@@ -2,6 +2,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Calendario from '../../components/Calendario.jsx';
+import InformesIA from '../../components/InformesIA.jsx';
+import { ToastProvider } from '../../context/ToastContext.jsx';
 import { error, llamadas, montar, reiniciar, respuesta, simularApi, USUARIOS } from '../../test/utils.jsx';
 
 const DASHBOARD = {
@@ -207,5 +209,23 @@ describe('calendario: día y entrevistas se distinguen', () => {
     expect(screen.getByText(/= día del mes/)).toBeInTheDocument();
     expect(screen.getByText(/= entrevistas agendadas ese día/)).toBeInTheDocument();
     expect(screen.getByLabelText('viernes 4 de diciembre, sin entrevistas').querySelector('.marca')).toBeNull();
+  });
+});
+
+describe('informes de IA: se muestra el contenido', () => {
+  const informe = (extra) => ({ id: 'i1', tipo: 'preguntas', proveedor: 'gemini', modelo: 'm', fecha: '2026-12-16T10:00:00.000Z', revision: { estado: 'pendiente' }, advertencia: 'Pendiente de revisión humana: no usar para decidir hasta que una persona lo revise.', ...extra });
+  it('las preguntas se muestran con su objetivo y los criterios con su evidencia', async () => {
+    const informes = [
+      informe({ contenido: { preguntas: [{ pregunta: '¿Qué proyecto web destacas?', objetivo: 'Verificar experiencia' }] } }),
+      informe({ id: 'i2', tipo: 'adecuacion', contenido: { puntaje: 70, criterios: [{ criterio: 'SQL', cumple: 'parcial', evidencia: 'Menciona SQL básico' }] } }),
+    ];
+    simularApi({ 'GET /api/ia/estado': { proveedor: 'gemini', modelo: 'm', real: true, limitaciones: [] } });
+    render(<ToastProvider><InformesIA postulacion={{ id: 7, informesIA: informes }} analista onCambio={() => {}} /></ToastProvider>);
+    expect(await screen.findByText('¿Qué proyecto web destacas?')).toBeInTheDocument();
+    expect(screen.getByText('Objetivo: Verificar experiencia')).toBeInTheDocument();
+    expect(screen.getByText('70 de 100')).toBeInTheDocument();
+    expect(screen.getByText(/Cumple en parte/)).toBeInTheDocument();
+    expect(screen.getByText('Menciona SQL básico')).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('{"pregunta"');
   });
 });

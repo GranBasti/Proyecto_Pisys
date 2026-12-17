@@ -14,16 +14,26 @@ const TIPOS = [
   { id: 'adecuacion', etiqueta: 'Adecuación orientativa al cargo' },
 ];
 
-const ETIQUETAS = { puntosClave: 'Puntos clave', fortalezas: 'Fortalezas', brechas: 'Brechas', preguntas: 'Preguntas sugeridas', observaciones: 'Observaciones', nivel: 'Nivel de coincidencia', justificacion: 'Justificación', coincidencias: 'Coincidencias', pendientes: 'Por verificar' };
+const ETIQUETAS = { puntaje: 'Puntaje orientativo', criterios: 'Criterios evaluados', puntosClave: 'Puntos clave', fortalezas: 'Fortalezas', brechas: 'Brechas', preguntas: 'Preguntas sugeridas', observaciones: 'Observaciones', nivel: 'Nivel de coincidencia', justificacion: 'Justificación', coincidencias: 'Coincidencias', pendientes: 'Por verificar' };
 const humanizar = (k) => ETIQUETAS[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+
+const CUMPLE = { si: 'Cumple', parcial: 'Cumple en parte', no: 'No cumple' };
+
+/** Un elemento de una lista del informe: texto simple, pregunta con su objetivo o criterio con su evidencia. */
+function Elemento({ v }) {
+  if (typeof v === 'string') return v;
+  if (v && typeof v === 'object' && v.pregunta) return <><strong>{v.pregunta}</strong>{v.objetivo && <span className="d-block small texto-suave">Objetivo: {v.objetivo}</span>}</>;
+  if (v && typeof v === 'object' && v.criterio) return <><strong>{v.criterio}</strong> · {CUMPLE[v.cumple] || v.cumple}{v.evidencia && <span className="d-block small texto-suave">{v.evidencia}</span>}</>;
+  return JSON.stringify(v);
+}
 
 export function Contenido({ contenido }) {
   return Object.entries(contenido || {}).map(([clave, valor]) => (
     <div key={clave}>
       <h4>{humanizar(clave)}</h4>
-      {Array.isArray(valor) ? (valor.length ? <ul className="lista-simple mb-0">{valor.map((v, i) => <li key={i}>{typeof v === 'string' ? v : JSON.stringify(v)}</li>)}</ul> : <p className="texto-suave mb-0">Sin elementos.</p>)
+      {Array.isArray(valor) ? (valor.length ? <ul className="lista-simple mb-0">{valor.map((v, i) => <li key={i}><Elemento v={v} /></li>)}</ul> : <p className="texto-suave mb-0">Sin elementos.</p>)
         : typeof valor === 'object' && valor !== null ? <pre className="small mb-0">{JSON.stringify(valor, null, 2)}</pre>
-          : <p className="mb-0">{String(valor)}</p>}
+          : <p className="mb-0">{clave === 'puntaje' ? `${valor} de 100` : String(valor)}</p>}
     </div>
   ));
 }

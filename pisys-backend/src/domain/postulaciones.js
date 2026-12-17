@@ -213,7 +213,11 @@ export function crearPostulaciones(deps, { ofertas, documentos, candidatos, acce
           asignadas: asignaciones.map((a) => ({ id: a.id, plantillaId: a.plantillaId, estado: a.estado, expira: a.expira, creada: a.creada })),
           resultados: resultados.map((r) => ({ id: r.id, plantillaId: r.plantillaId, puntajes: r.puntajes, fecha: r.fecha })),
         },
-        informesIA: informes.map((i) => ({ id: i.id, tipo: i.tipo, modelo: i.modelo, fecha: i.fecha, revision: i.revision })),
+        informesIA: informes.map((i) => ({
+          id: i.id, tipo: i.tipo, proveedor: i.proveedor, modelo: i.modelo, fecha: i.fecha, revision: i.revision,
+          contenido: i.contenido, criterios: i.criterios,
+          advertencia: i.revision?.estado === 'pendiente' ? 'Pendiente de revisión humana: no usar para decidir hasta que una persona lo revise.' : null,
+        })),
       };
     },
 
