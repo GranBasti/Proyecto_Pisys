@@ -1,3 +1,6 @@
 node_modules
 dist
 coverage
+pisys-backend/.env
+pisys-backend/node_modules/
+pisys-backend/storage/
